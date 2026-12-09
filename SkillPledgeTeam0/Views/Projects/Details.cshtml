@@ -17,6 +17,13 @@
         <partial name="_StatusBadge" model="Model.Status" />
     </div>
 
+    @if (ViewData["CurrentUserId"] as string == Model.OwnerId)
+    {
+        <div class="mb-4">
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">Delete project</a>
+        </div>
+    }
+
     <div class="row g-4">
         <div class="col-lg-8">
             <section class="card shadow-sm mb-4">
