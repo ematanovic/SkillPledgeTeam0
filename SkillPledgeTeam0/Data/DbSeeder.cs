@@ -14,19 +14,20 @@ namespace SkillPledgeTeam0.Data
         {
             await context.Database.MigrateAsync();
 
-            if (await context.Projects.AnyAsync()
-                || await context.Skills.AnyAsync()
-                || await context.Pledges.AnyAsync())
-            {
-                return;
-            }
-
+            // Runs on every start so existing demo users also get the password
             var firstUser = await EnsureDemoUserAsync(
                 userManager,
                 "maria.garcia@skillpledge.test");
             var secondUser = await EnsureDemoUserAsync(
                 userManager,
                 "adam.kovac@skillpledge.test");
+
+            if (await context.Projects.AnyAsync()
+                || await context.Skills.AnyAsync()
+                || await context.Pledges.AnyAsync())
+            {
+                return;
+            }
 
             var skills = new[]
             {
