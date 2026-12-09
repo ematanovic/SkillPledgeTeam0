@@ -217,6 +217,7 @@ namespace SkillPledgeTeam0.Controllers
                 return NotFound();
             }
 
+            ViewData["CurrentUserId"] = userManager.GetUserId(User);
             ViewData["IsOwner"] = IsOwner(project);
             return View(project);
         }
@@ -224,6 +225,58 @@ namespace SkillPledgeTeam0.Controllers
         private bool IsOwner(Project project)
         {
             return project.OwnerId == userManager.GetUserId(User);
+        }
+
+        [Authorize]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var project = await context.Projects
+                .AsNoTracking()
+                .Include(project => project.Pledges)
+                .FirstOrDefaultAsync(project => project.Id == id);
+
+            if (project is null)
+            {
+                return NotFound();
+            }
+
+            var currentUserId = userManager.GetUserId(User);
+            if (currentUserId is null || project.OwnerId != currentUserId)
+            {
+                return Forbid();
+            }
+
+            return View(new ProjectDeleteViewModel
+            {
+                Id = project.Id,
+                Title = project.Title,
+                PledgeCount = project.Pledges.Count
+            });
+        }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var project = await context.Projects
+                .FirstOrDefaultAsync(project => project.Id == id);
+
+            if (project is null)
+            {
+                return NotFound();
+            }
+
+            var currentUserId = userManager.GetUserId(User);
+            if (currentUserId is null || project.OwnerId != currentUserId)
+            {
+                return Forbid();
+            }
+
+            context.Projects.Remove(project);
+            await context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
         }
 
         private async Task<List<SelectListItem>> GetAvailableSkillsAsync()

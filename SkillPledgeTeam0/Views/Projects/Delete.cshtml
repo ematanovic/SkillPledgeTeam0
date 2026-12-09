@@ -1,0 +1,18 @@
+@model SkillPledgeTeam0.ViewModels.ProjectDeleteViewModel
+
+@{
+    ViewData["Title"] = "Delete project";
+}
+
+<h1>Delete project</h1>
+
+<div class="alert alert-warning" role="alert">
+    Are you sure you want to delete <strong>@Model.Title</strong>?
+</div>
+<p>This will also delete @Model.PledgeCount associated pledge(s).</p>
+
+<form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-danger">Delete</button>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancel</a>
+</form>
