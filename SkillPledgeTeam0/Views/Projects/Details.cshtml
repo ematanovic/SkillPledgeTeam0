@@ -1,0 +1,85 @@
+@model SkillPledgeTeam0.Models.Project
+
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="link-secondary text-decoration-none">&larr; Back to projects</a>
+</div>
+
+<article>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <h1 class="mb-2">@Model.Title</h1>
+            <p class="text-muted mb-0">Posted by @Model.Owner.UserName on @Model.CreatedAt.ToLocalTime().ToString("d")</p>
+        </div>
+        <partial name="_StatusBadge" model="Model.Status" />
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h2 class="h4">About this project</h2>
+                    <p class="mb-0">@Model.Description</p>
+                </div>
+            </section>
+
+            <section class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h4">Pledges (@Model.Pledges.Count)</h2>
+                    @if (Model.Pledges.Count == 0)
+                    {
+                        <p class="text-muted mb-0">No pledges yet. Be the first to offer your time and skills.</p>
+                    }
+                    else
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var pledge in Model.Pledges.OrderBy(pledge => pledge.CreatedAt))
+                            {
+                                <div class="list-group-item px-0">
+                                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                                        <strong>@pledge.Skill.Name</strong>
+                                        <span>@pledge.Hours hour(s)</span>
+                                    </div>
+                                    <div class="small text-muted">Pledged by @pledge.User.UserName</div>
+                                    @if (!string.IsNullOrWhiteSpace(pledge.Message))
+                                    {
+                                        <p class="mb-0 mt-2">@pledge.Message</p>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <aside class="col-lg-4">
+            <section class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h5">Project details</h2>
+                    <dl class="mb-0">
+                        <dt>Deadline</dt>
+                        <dd>@Model.Deadline.ToString("d")</dd>
+                        <dt>Skills needed</dt>
+                        <dd>
+                            @if (Model.SkillsNeeded.Count == 0)
+                            {
+                                <span class="text-muted">No skills listed</span>
+                            }
+                            else
+                            {
+                                @foreach (var skill in Model.SkillsNeeded)
+                                {
+                                    <span class="badge rounded-pill text-bg-light border me-1 mb-1">@skill.Name</span>
+                                }
+                            }
+                        </dd>
+                    </dl>
+                </div>
+            </section>
+        </aside>
+    </div>
+</article>
