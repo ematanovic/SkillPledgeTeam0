@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SkillPledgeTeam0.Data;
+using SkillPledgeTeam0.Models;
 
 namespace SkillPledgeTeam0.Controllers
 {
@@ -10,6 +11,7 @@ namespace SkillPledgeTeam0.Controllers
         {
             var projects = await context.Projects
                 .AsNoTracking()
+                .Where(project => project.Status == ProjectStatus.Open)
                 .AsSplitQuery()
                 .Include(project => project.Owner)
                 .Include(project => project.SkillsNeeded)
