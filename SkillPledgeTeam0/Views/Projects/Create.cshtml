@@ -1,0 +1,15 @@
+@model ProjectFormViewModel
+
+@{
+    ViewData["Title"] = "Post a project";
+}
+
+<h1 class="mb-4">Post a project</h1>
+
+<form asp-action="Create" method="post">
+    <partial name="_ProjectForm" model="Model" />
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Post</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
