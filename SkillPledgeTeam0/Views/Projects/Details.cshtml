@@ -14,7 +14,13 @@
             <h1 class="mb-2">@Model.Title</h1>
             <p class="text-muted mb-0">Posted by @Model.Owner.UserName on @Model.CreatedAt.ToLocalTime().ToString("d")</p>
         </div>
-        <partial name="_StatusBadge" model="Model.Status" />
+        <div class="d-flex align-items-center gap-2">
+            <partial name="_StatusBadge" model="Model.Status" />
+            @if (ViewData["IsOwner"] is true)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit</a>
+            }
+        </div>
     </div>
 
     <div class="row g-4">

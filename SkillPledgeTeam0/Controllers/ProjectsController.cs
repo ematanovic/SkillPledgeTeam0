@@ -95,6 +95,110 @@ namespace SkillPledgeTeam0.Controllers
             return RedirectToAction(nameof(Details), new { id = project.Id });
         }
 
+        [Authorize]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var project = await context.Projects
+                .AsNoTracking()
+                .Include(project => project.SkillsNeeded)
+                .FirstOrDefaultAsync(project => project.Id == id);
+
+            if (project is null)
+            {
+                return NotFound();
+            }
+
+            if (!IsOwner(project))
+            {
+                return Forbid();
+            }
+
+            var viewModel = new ProjectFormViewModel
+            {
+                Id = project.Id,
+                Title = project.Title,
+                Description = project.Description,
+                Deadline = project.Deadline.ToDateTime(TimeOnly.MinValue),
+                Status = project.Status,
+                SelectedSkillIds = project.SkillsNeeded.Select(skill => skill.Id).ToList(),
+                AvailableSkills = await GetAvailableSkillsAsync()
+            };
+
+            return View(viewModel);
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, ProjectFormViewModel viewModel)
+        {
+            if (id != viewModel.Id)
+            {
+                return BadRequest();
+            }
+
+            var project = await context.Projects
+                .Include(project => project.SkillsNeeded)
+                .FirstOrDefaultAsync(project => project.Id == id);
+
+            if (project is null)
+            {
+                return NotFound();
+            }
+
+            if (!IsOwner(project))
+            {
+                return Forbid();
+            }
+
+            if (viewModel.Deadline.HasValue
+                && DateOnly.FromDateTime(viewModel.Deadline.Value) != project.Deadline
+                && DateOnly.FromDateTime(viewModel.Deadline.Value) <= DateOnly.FromDateTime(DateTime.Today))
+            {
+                ModelState.AddModelError(nameof(viewModel.Deadline), "A changed deadline must be in the future");
+            }
+
+            if (!Enum.IsDefined(viewModel.Status))
+            {
+                ModelState.AddModelError(nameof(viewModel.Status), "Select a valid status");
+            }
+
+            var selectedSkillIds = (viewModel.SelectedSkillIds ?? []).Distinct().ToList();
+            if (selectedSkillIds.Count == 0)
+            {
+                ModelState.AddModelError(nameof(viewModel.SelectedSkillIds), "Choose at least one skill");
+            }
+
+            var selectedSkills = selectedSkillIds.Count == 0
+                ? new List<Skill>()
+                : await context.Skills
+                    .Where(skill => selectedSkillIds.Contains(skill.Id))
+                    .ToListAsync();
+
+            if (selectedSkills.Count != selectedSkillIds.Count)
+            {
+                ModelState.AddModelError(nameof(viewModel.SelectedSkillIds), "Select valid skills");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                viewModel.SelectedSkillIds = selectedSkillIds;
+                viewModel.AvailableSkills = await GetAvailableSkillsAsync();
+                return View(viewModel);
+            }
+
+            project.Title = viewModel.Title;
+            project.Description = viewModel.Description;
+            project.Deadline = DateOnly.FromDateTime(viewModel.Deadline!.Value);
+            project.Status = viewModel.Status;
+            project.SkillsNeeded.Clear();
+            project.SkillsNeeded.AddRange(selectedSkills);
+
+            await context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Details), new { id = project.Id });
+        }
+
         public async Task<IActionResult> Details(int id)
         {
             var project = await context.Projects
@@ -113,7 +217,13 @@ namespace SkillPledgeTeam0.Controllers
                 return NotFound();
             }
 
+            ViewData["IsOwner"] = IsOwner(project);
             return View(project);
+        }
+
+        private bool IsOwner(Project project)
+        {
+            return project.OwnerId == userManager.GetUserId(User);
         }
 
         private async Task<List<SelectListItem>> GetAvailableSkillsAsync()
